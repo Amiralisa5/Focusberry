@@ -2,11 +2,11 @@
   "name": "Focusberry — ADHD planner",
   "short_name": "Focusberry",
   "description": "A gentle, ADHD-friendly planner for tasks, habits, and daily patterns",
-  "start_url": "./sync.html",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#11131a",
-  "theme_color": "#11131a",
+  "background_color": "#f5f4f0",
+  "theme_color": "#24342f",
   "icons": [
     {
       "src": "assets/focusberry-icon.png",
