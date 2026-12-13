@@ -1,13 +1,9 @@
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
-WORKDIR /src
-COPY Focusberry.Api/Focusberry.Api.csproj Focusberry.Api/
-RUN dotnet restore Focusberry.Api/Focusberry.Api.csproj
-COPY . .
-RUN dotnet publish Focusberry.Api/Focusberry.Api.csproj -c Release -o /app/publish --no-restore
+FROM python:3.13-slim
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY app ./app
+
 EXPOSE 8080
-ENV ASPNETCORE_URLS=http://+:8080
-COPY --from=build /app/publish .
-ENTRYPOINT ["dotnet", "Focusberry.Api.dll"]
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8080"]
