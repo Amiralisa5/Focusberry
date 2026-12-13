@@ -16,6 +16,9 @@
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 button,input,select,textarea{font:inherit}
 button{cursor:pointer;border:0}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[role="button"]:focus-visible{outline:3px solid #a5b4fc;outline-offset:2px}
+.skipLink{position:absolute;left:-999px;top:8px;z-index:500;background:#fff;color:#171923;padding:8px 12px;border-radius:8px}
+.skipLink:focus{left:8px}
 .app{display:flex;min-height:100vh}
 .sidebar{width:235px;background:#11131a;color:#fff;padding:22px 14px;position:fixed;inset:0 auto 0 0;overflow-y:auto}
 .brand{font-size:21px;font-weight:800;padding:8px 10px 22px}
@@ -136,21 +139,22 @@ th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line)}
 </style>
 </head>
 <body>
+<a class="skipLink" href="#mainContent">Skip to main content</a>
 <div class="app">
-<aside class="sidebar">
+<aside class="sidebar" aria-label="Primary navigation">
   <div class="brand">🍓 <span>Focusberry</span></div>
-  <div class="nav">
-    <button class="active" data-view="today">🏠 Today</button>
-    <button data-view="tasks">📋 Tasks</button>
-    <button data-view="brain">🧠 Brain Dump</button>
-     <button data-view="calendar">📅 Calendar</button>
-    <button data-view="tracker">📊 Tracker</button>
-    <button data-view="experiments">🧪 Experiments</button>
-    <button data-view="review">🔄 Review</button>
-    <button data-view="settings">⚙️ Settings</button>
+  <div class="nav" role="navigation">
+    <button class="active" data-view="today" aria-label="Today" aria-current="page">🏠 Today</button>
+    <button data-view="tasks" aria-label="Tasks">📋 Tasks</button>
+    <button data-view="brain" aria-label="Brain dump">🧠 Brain Dump</button>
+    <button data-view="calendar" aria-label="Calendar">📅 Calendar</button>
+    <button data-view="tracker" aria-label="Tracker">📊 Tracker</button>
+    <button data-view="experiments" aria-label="Experiments">🧪 Experiments</button>
+    <button data-view="review" aria-label="Review">🔄 Review</button>
+    <button data-view="settings" aria-label="Settings">⚙️ Settings</button>
   </div>
 </aside>
-<main class="main">
+<main class="main" id="mainContent">
   <div class="top">
     <div>
       <h1 id="title">Today</h1>
@@ -668,7 +672,13 @@ function todayKeyFallback(){ return dateKey(new Date()); }
 
 const storedData=localStorage.getItem(KEY);
 const legacyData=localStorage.getItem(LEGACY_KEY);
-let db=normalize(JSON.parse(storedData||legacyData||'null'));
+let db;
+try{
+  db=normalize(JSON.parse(storedData||legacyData||'null'));
+}catch(error){
+  db=normalize({});
+  localStorage.removeItem(KEY);
+}
 if(!storedData && legacyData) localStorage.setItem(KEY,JSON.stringify(db));
 
 function save(){ localStorage.setItem(KEY, JSON.stringify(db)); }
@@ -910,7 +920,7 @@ function computeStreak(predicate){
   let k=todayKey();
   if(!predicate(k)) k=addDaysToKey(k,-1);
   while(true){
-    if(predicate(k)){ streak++; d.setDate(d.getDate()-1); } else break;
+    if(predicate(k)){ streak++; } else break;
     k=addDaysToKey(k,-1);
   }
   return streak;
@@ -1311,7 +1321,7 @@ function renderCalendar(){
     if(tasks.length>2) details.push(`<small>+${tasks.length-2} more task${tasks.length-2===1?'':'s'}</small>`);
     if(hasMedicationLogged(meds)) details.push('<div class="block">💊 Medication logged</div>');
     const editButton=(inMonth||hasActivity) ? `<button class="btn ghost calendarDayEdit" onclick="event.stopPropagation();openDayEditor('${key}')">${hasDayLog(key)?'Edit':'Add'}</button>` : '';
-    return `<div class="${classes}" onclick="openDayEditor('${key}')" role="button" tabindex="0" aria-label="${key}">
+    return `<div class="${classes}" onclick="openDayEditor('${key}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openDayEditor('${key}')}" role="button" tabindex="0" aria-label="${key}">
       <div class="calendarDayTop"><span class="calendarDayNumber">${current.getDate()}</span>${editButton}</div>
       <small>${key}</small>
       ${details.join('') || '<span class="calendarAdd">＋ Add log</span>'}
@@ -1322,10 +1332,7 @@ function renderCalendar(){
 /* ---------- tracker / analytics ---------- */
 function last7Keys(){
   const keys=[];
-  for(let i=6;i>=0;i--){
-    const d=new Date(); d.setDate(d.getDate()-i);
-    keys.push(d.toISOString().slice(0,10));
-  }
+  for(let i=6;i>=0;i--) keys.push(addDaysToKey(todayKey(),-i));
   return keys;
 }
 function renderTracker(){
@@ -1578,8 +1585,12 @@ function applySyncCode(){
 function exportCSV(){
   const dateSet=new Set([...Object.keys(db.days), ...Object.keys(db.meds)]);
   const dates=Array.from(dateSet).sort();
+  const csvValue=value=>{
+    const text=String(value??'');
+    return /[",\n]/.test(text) ? '"'+text.replace(/"/g,'""')+'"' : text;
+  };
   const headers=['date','energy','focus','mood','stress','sleep','blocks','smoke','exercise','screenTime','gaming','caffeine',...MEDICATIONS.map(med=>med.key)];
-  const rows=[headers.join(',')];
+  const rows=[headers.map(csvValue).join(',')];
   dates.forEach(k=>{
     const d=db.days[k]||{};
     const m=db.meds[k]||{};
@@ -1588,7 +1599,7 @@ function exportCSV(){
        d.exercise??'', d.screenTime??'', d.gaming??'', d.caffeine??'',
        ...MEDICATIONS.map(med=>m[med.key]?1:0)
     ];
-    rows.push(row.join(','));
+    rows.push(row.map(csvValue).join(','));
   });
   const blob=new Blob([rows.join('\n')], {type:'text/csv'});
   const url=URL.createObjectURL(blob);
@@ -1639,8 +1650,12 @@ function render(){
 /* ---------- nav ---------- */
 document.querySelectorAll('.nav button').forEach(b=>{
   b.onclick=()=>{
-    document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.nav button').forEach(x=>{
+      x.classList.remove('active');
+      x.removeAttribute('aria-current');
+    });
     b.classList.add('active');
+    b.setAttribute('aria-current','page');
     document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
     document.getElementById(b.dataset.view).classList.add('active');
     document.getElementById('title').textContent = b.textContent.replace(/^\S+\s*/,'');
