@@ -16,6 +16,7 @@
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 button,input,select,textarea{font:inherit}
 button{cursor:pointer;border:0}
+button:disabled{opacity:.55;cursor:not-allowed}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[role="button"]:focus-visible{outline:3px solid #a5b4fc;outline-offset:2px}
 .skipLink{position:absolute;left:-999px;top:8px;z-index:500;background:#fff;color:#171923;padding:8px 12px;border-radius:8px}
 .skipLink:focus{left:8px}
@@ -76,7 +77,14 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent);flex-shri
 .calendarDayEdit{font-size:11px;padding:3px 5px}
 .calendarDay small{color:var(--muted);display:block;margin-top:5px}
 .calendarDay .block{margin-top:7px;padding:5px;font-size:11px;line-height:1.35}
+.calendarDay .trainingBlock{background:#fcebf0;border-left:3px solid #b84668;border-radius:6px;padding:5px}
 .calendarAdd{display:block;color:var(--muted);font-size:12px;margin-top:28px;text-align:center}
+.trainingWorkout{border-top:1px solid var(--line);padding:12px 0}
+.trainingWorkout:first-child{border-top:0}
+.trainingWorkout h3{margin:0 0 4px;font-size:14px}
+.trainingWorkout p{margin:0;white-space:pre-line}
+.trainingImportText{min-height:180px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px}
+.trainingPreview{margin-top:14px}
 .dayEditorGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px}
 .dayEditorField label{display:block;color:var(--muted);font-size:12px;margin-bottom:4px}
 .dayEditorField input{width:100%}
@@ -361,6 +369,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     <button data-view="tasks"><span class="navIcon" aria-hidden="true">📋</span><span class="navLabel">Tasks</span></button>
     <button data-view="brain"><span class="navIcon" aria-hidden="true">🧠</span><span class="navLabel">Brain Dump</span></button>
     <button data-view="calendar"><span class="navIcon" aria-hidden="true">📅</span><span class="navLabel">Calendar</span></button>
+    <button data-view="training"><span class="navIcon" aria-hidden="true">🏃</span><span class="navLabel">Training</span></button>
     <button data-view="tracker"><span class="navIcon" aria-hidden="true">📊</span><span class="navLabel">Tracker</span></button>
     <button data-view="experiments"><span class="navIcon" aria-hidden="true">🧪</span><span class="navLabel">Experiments</span></button>
     <button data-view="review"><span class="navIcon" aria-hidden="true">🔄</span><span class="navLabel">Review</span></button>
@@ -512,6 +521,49 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         <button id="deleteCalendarDayBtn" class="btn danger" onclick="deleteCalendarDay()">Delete day</button>
       </div>
       <div class="muted" style="margin-top:10px">Deleting removes the daily log, medication, cigarette timestamps, and review for this date. Tasks scheduled on the date are kept.</div>
+    </div>
+  </section>
+
+  <section id="training" class="section">
+    <div class="card">
+      <h2>🏃 Running plans</h2>
+      <p class="muted">Import a plan from Garmin Connect. Your plan stays in this browser and is included in Focusberry backups and sync.</p>
+      <div class="actions" style="margin:12px 0">
+        <a class="btn secondary" href="https://connect.garmin.com/app/training-plan" target="_blank" rel="noopener noreferrer">Open Garmin Connect training plans ↗</a>
+      </div>
+      <ol class="muted" style="padding-left:22px">
+        <li>Open your plan in Garmin Connect and select/copy the workout rows, including their dates, titles, and descriptions.</li>
+        <li>Paste the copied content below. Tab-separated rows or copied table text work best.</li>
+        <li>Preview the workouts, name the plan, then import it.</li>
+      </ol>
+      <div class="dayEditorField" style="margin-top:14px">
+        <label for="trainingPlanName">Plan name</label>
+        <input id="trainingPlanName" class="input" maxlength="120" placeholder="e.g. 2027 Marathon">
+      </div>
+      <div class="dayEditorField" style="margin-top:12px">
+        <label for="trainingImportText">Copied Garmin Connect plan</label>
+        <textarea id="trainingImportText" class="input trainingImportText" placeholder="Paste workout rows here…" oninput="invalidateTrainingPreview()"></textarea>
+      </div>
+      <div class="actions" style="margin-top:10px">
+        <button class="btn secondary" onclick="previewTrainingPlan()">Preview plan</button>
+        <button class="btn" id="importTrainingPlanBtn" onclick="importTrainingPlan()" disabled>Import plan</button>
+      </div>
+      <div id="trainingImportStatus" class="muted" role="status" aria-live="polite" style="margin-top:8px"></div>
+      <div id="trainingImportPreview" class="trainingPreview"></div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <div class="calendarToolbar">
+        <h2>📋 Imported plans</h2>
+        <div class="actions">
+          <label class="muted" for="trainingPlanSelect" style="align-self:center">Plan</label>
+          <select id="trainingPlanSelect" class="input" style="min-width:190px;max-width:320px" onchange="selectTrainingPlan(this.value)"></select>
+          <label class="muted" for="trainingWeekSelect" style="align-self:center">Week</label>
+          <select id="trainingWeekSelect" class="input" style="width:auto;min-width:100px" onchange="renderTrainingPlanDetails()"></select>
+          <button class="btn danger" id="deleteTrainingPlanBtn" onclick="deleteTrainingPlan()">Delete plan</button>
+        </div>
+      </div>
+      <div id="trainingPlanDetails" style="margin-top:12px"></div>
     </div>
   </section>
 
@@ -839,6 +891,7 @@ function defaultDb(){
     smokeLogs:{},
     reviews:{},
     experiments:[],
+    trainingPlans:[],
     pinned:[],
     settings:{
       level2:{ exercise:true, screenTime:true, gaming:true, caffeine:true, mood:true, stress:true, medication:true },
@@ -880,6 +933,7 @@ function normalize(obj){
   out.smokeLogs=out.smokeLogs||{};
   out.reviews=out.reviews||{};
   out.experiments=Array.isArray(out.experiments)?out.experiments:[];
+  out.trainingPlans=Array.isArray(out.trainingPlans)?out.trainingPlans:[];
   out.pinned=Array.isArray(out.pinned)?out.pinned:[];
   out.settings=out.settings||{};
   out.settings.level2=Object.assign({}, base.settings.level2, out.settings.level2||{});
@@ -1370,6 +1424,211 @@ function pauseTimer(){ clearInterval(timerId); timerId=null; }
 function resetTimer(){ clearInterval(timerId); timerId=null; remaining=3000; updateTimerDisplay(); }
 function completeBlock(){ day().blocks=(day().blocks||0)+1; save(); render(); }
 
+/* ---------- Garmin training plans ---------- */
+let trainingPlanPreview=null;
+let selectedTrainingPlanId=null;
+
+function parseGarminDate(value){
+  const us=value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  const iso=value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if(us){
+    const key=us[3]+'-'+us[1].padStart(2,'0')+'-'+us[2].padStart(2,'0');
+    return isValidDateKey(key)?key:null;
+  }
+  if(iso) return isValidDateKey(value)?value:null;
+  return null;
+}
+function trainingDateUtc(key){
+  const [year,month,day]=key.split('-').map(Number);
+  return Date.UTC(year,month-1,day);
+}
+function splitGarminWorkoutText(value){
+  const text=value.trim();
+  if(!text) return {name:'',description:''};
+  const spaced=text.match(/^(.+?)\s{2,}(.+)$/);
+  if(spaced) return {name:spaced[1].trim(),description:spaced[2].trim()};
+  const descriptionStart=text.search(/\s+(?=(?:•|·|Optional:|Rest day\.|RACE DAY!?|Race day|Warm up,|Run in |Run,|Cross train,|Cool down,|Swim,|Core exercises,|Body weight exercises,|Leg exercises,|Stretch\.))/i);
+  if(descriptionStart>=0) return {
+    name:text.slice(0,descriptionStart).trim(),
+    description:text.slice(descriptionStart).trim()
+  };
+  return {name:text,description:''};
+}
+function parseGarminTrainingPlan(text){
+  if(typeof text!=='string'||!text.trim()) throw new Error('Paste the copied Garmin plan first.');
+  if(text.length>2000000) throw new Error('The pasted plan is too large to import.');
+  const workouts=[];
+  let pending=null;
+  const finish=()=>{
+    if(pending&&pending.name){
+      workouts.push({
+        date:pending.date,
+        name:pending.name,
+        description:pending.description.trim()
+      });
+    }
+    pending=null;
+  };
+  text.replace(/\r\n?/g,'\n').split('\n').forEach(rawLine=>{
+    const line=rawLine.replace(/\u00a0/g,' ').trim();
+    if(!line) return;
+    const match=line.match(/^(\d{1,2}\/\d{1,2}\/\d{4}|\d{4}-\d{2}-\d{2})(.*)$/);
+    if(match){
+      finish();
+      const date=parseGarminDate(match[1]);
+      if(!date) return;
+      const remainder=match[2].trim();
+      if(!remainder){ pending={date,name:'',description:''}; return; }
+      const cells=remainder.split('\t').map(cell=>cell.trim()).filter(Boolean);
+      if(cells.length>1){
+        pending={date,name:cells[0],description:cells.slice(1).join('\n')};
+      }else{
+        const parts=splitGarminWorkoutText(remainder);
+        pending={date,name:parts.name,description:parts.description};
+      }
+      return;
+    }
+    if(!pending) return;
+    if(!pending.name){
+      const parts=splitGarminWorkoutText(line);
+      pending.name=parts.name;
+      pending.description=parts.description;
+    }else{
+      pending.description+=(pending.description?'\n':'')+line;
+    }
+  });
+  finish();
+  if(!workouts.length) throw new Error('No dated workouts found. Copy the plan rows with their dates, titles, and descriptions.');
+  return workouts;
+}
+function invalidateTrainingPreview(){
+  trainingPlanPreview=null;
+  document.getElementById('importTrainingPlanBtn').disabled=true;
+  document.getElementById('trainingImportPreview').innerHTML='';
+  document.getElementById('trainingImportStatus').textContent='';
+}
+function previewTrainingPlan(){
+  const text=document.getElementById('trainingImportText').value;
+  const status=document.getElementById('trainingImportStatus');
+  const button=document.getElementById('importTrainingPlanBtn');
+  try{
+    const workouts=parseGarminTrainingPlan(text);
+    const dates=workouts.map(workout=>workout.date).sort();
+    const startDate=dates[0];
+    trainingPlanPreview={workouts,startDate};
+    status.textContent=workouts.length+' workouts found, starting '+startDate+'. Check the preview before importing.';
+    status.style.color='var(--good)';
+    button.disabled=false;
+    const preview=workouts.slice(0,8).map(workout=>`
+      <div class="trainingWorkout">
+        <h3>${esc(workout.date)} · ${esc(workout.name)}</h3>
+        <p class="muted">${esc(workout.description||'No workout details')}</p>
+      </div>`).join('');
+    document.getElementById('trainingImportPreview').innerHTML=
+      `<div class="block"><b>Preview</b> · ${workouts.length} workout${workouts.length===1?'':'s'} · ${esc(startDate)}–${esc(dates[dates.length-1])}</div>${preview}`+
+      (workouts.length>8?`<div class="muted">Showing the first 8 workouts; all ${workouts.length} will be imported.</div>`:'');
+  }catch(error){
+    trainingPlanPreview=null;
+    status.textContent=error.message;
+    status.style.color='var(--danger)';
+    button.disabled=true;
+    document.getElementById('trainingImportPreview').innerHTML='';
+  }
+}
+function importTrainingPlan(){
+  if(!trainingPlanPreview){ previewTrainingPlan(); if(!trainingPlanPreview) return; }
+  const name=document.getElementById('trainingPlanName').value.trim();
+  if(!name){
+    document.getElementById('trainingImportStatus').textContent='Enter a name for this training plan.';
+    document.getElementById('trainingPlanName').focus();
+    return;
+  }
+  const firstDate=trainingPlanPreview.startDate;
+  const startTime=trainingDateUtc(firstDate);
+  const plan={
+    id:'garmin-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),
+    name,
+    source:'Garmin Connect',
+    importedAt:new Date().toISOString(),
+    startDate:firstDate,
+    workouts:trainingPlanPreview.workouts.map((workout,index)=>{
+      const dateTime=trainingDateUtc(workout.date);
+      return {
+        id:workout.date+'-'+index,
+        date:workout.date,
+        name:workout.name,
+        description:workout.description,
+        week:Math.floor((dateTime-startTime)/604800000)+1
+      };
+    })
+  };
+  db.trainingPlans.unshift(plan);
+  selectedTrainingPlanId=plan.id;
+  save();
+  document.getElementById('trainingImportText').value='';
+  document.getElementById('trainingImportPreview').innerHTML='';
+  document.getElementById('importTrainingPlanBtn').disabled=true;
+  trainingPlanPreview=null;
+  document.getElementById('trainingImportStatus').textContent='Imported '+plan.workouts.length+' workouts. They are now visible in your calendar.';
+  document.getElementById('trainingImportStatus').style.color='var(--good)';
+  render();
+}
+function selectTrainingPlan(id){
+  selectedTrainingPlanId=id;
+  renderTrainingPlanDetails();
+}
+function renderTrainingPlans(){
+  const select=document.getElementById('trainingPlanSelect');
+  const weekSelect=document.getElementById('trainingWeekSelect');
+  const deleteButton=document.getElementById('deleteTrainingPlanBtn');
+  const plans=db.trainingPlans;
+  if(!plans.length){
+    selectedTrainingPlanId=null;
+    select.innerHTML='<option value="">No imported plans</option>';
+    weekSelect.innerHTML='<option value="">—</option>';
+    select.disabled=true;
+    weekSelect.disabled=true;
+    deleteButton.style.display='none';
+    document.getElementById('trainingPlanDetails').innerHTML='<div class="empty">No plans yet. Import a Garmin Connect plan above to see its weekly schedule here.</div>';
+    return;
+  }
+  select.disabled=false;
+  weekSelect.disabled=false;
+  deleteButton.style.display='';
+  if(!plans.some(plan=>plan.id===selectedTrainingPlanId)) selectedTrainingPlanId=plans[0].id;
+  select.innerHTML=plans.map(plan=>`<option value="${esc(plan.id)}"${plan.id===selectedTrainingPlanId?' selected':''}>${esc(plan.name)}</option>`).join('');
+  const activePlan=plans.find(plan=>plan.id===selectedTrainingPlanId);
+  const weeks=[...new Set((activePlan.workouts||[]).map(workout=>workout.week||1))].sort((a,b)=>a-b);
+  const selectedWeek=Number(weekSelect.value);
+  weekSelect.innerHTML=weeks.map(week=>`<option value="${week}">Week ${week}</option>`).join('');
+  weekSelect.value=String(weeks.includes(selectedWeek)?selectedWeek:(weeks[0]||1));
+  renderTrainingPlanDetails();
+}
+function renderTrainingPlanDetails(){
+  const plan=db.trainingPlans.find(item=>item.id===selectedTrainingPlanId);
+  const output=document.getElementById('trainingPlanDetails');
+  if(!plan){ output.innerHTML='<div class="empty">Select a plan to view its schedule.</div>'; return; }
+  const week=Number(document.getElementById('trainingWeekSelect').value)||1;
+  const workouts=(plan.workouts||[]).filter(workout=>(workout.week||1)===week).sort((a,b)=>a.date.localeCompare(b.date));
+  const rows=workouts.map(workout=>`
+    <article class="trainingWorkout">
+      <h3>${esc(new Date(workout.date+'T00:00:00').toLocaleDateString(undefined,{weekday:'short',year:'numeric',month:'short',day:'numeric'}))} · ${esc(workout.name)}</h3>
+      <p class="muted">${esc(workout.description||'No workout details')}</p>
+    </article>`).join('');
+  output.innerHTML=`<div class="muted">${esc(plan.source||'Imported plan')} · Begins ${esc(plan.startDate||'')} · ${plan.workouts.length} workouts total</div>`+
+    (rows||'<div class="empty">No workouts in this week.</div>')+
+    `<div class="muted" style="margin-top:8px">Workouts are shown in the Calendar alongside your daily logs.</div>`;
+}
+function deleteTrainingPlan(){
+  const plan=db.trainingPlans.find(item=>item.id===selectedTrainingPlanId);
+  if(!plan||!confirm('Delete the training plan "'+plan.name+'" and its imported workouts?')) return;
+  db.trainingPlans=db.trainingPlans.filter(item=>item.id!==plan.id);
+  selectedTrainingPlanId=null;
+  save();
+  render();
+  toast('Training plan deleted');
+}
+
 /* ---------- calendar ---------- */
 let calendarCursorKey=todayKey();
 let calendarEditingKey=null;
@@ -1381,7 +1640,8 @@ function hasDayLog(key){
     || Object.prototype.hasOwnProperty.call(db.reviews,key);
 }
 function hasCalendarActivity(key){
-  return hasDayLog(key) || db.tasks.some(t=>t.day===key);
+  return hasDayLog(key) || db.tasks.some(t=>t.day===key)
+    || db.trainingPlans.some(plan=>Array.isArray(plan.workouts)&&plan.workouts.some(workout=>workout.date===key));
 }
 function hasMedicationLogged(record){
   return !!(record && MEDICATIONS.some(med=>record[med.key]));
@@ -1523,6 +1783,9 @@ function renderCalendar(){
     const record=db.days[key];
     const meds=db.meds[key];
     const tasks=db.tasks.filter(t=>t.day===key);
+    const trainingWorkouts=db.trainingPlans.flatMap(plan=>(plan.workouts||[])
+      .filter(workout=>workout.date===key)
+      .map(workout=>({plan:plan.name,workout})));
     const hasActivity=hasCalendarActivity(key);
     const classes=['calendarDay',inMonth?'':'outside',key===today?'today':'',hasActivity?'hasData':''].filter(Boolean).join(' ');
     const details=[];
@@ -1539,6 +1802,10 @@ function renderCalendar(){
     }
     tasks.slice(0,2).forEach(task=>details.push(`<div class="block">${task.done?'☑':'☐'} ${esc(task.text)}</div>`));
     if(tasks.length>2) details.push(`<small>+${tasks.length-2} more task${tasks.length-2===1?'':'s'}</small>`);
+    trainingWorkouts.slice(0,2).forEach(({plan,workout})=>{
+      details.push(`<div class="block trainingBlock" title="${esc(workout.description||workout.name)}">🏃 ${esc(workout.name)}<small>${esc(plan)}</small></div>`);
+    });
+    if(trainingWorkouts.length>2) details.push(`<small>+${trainingWorkouts.length-2} more workout${trainingWorkouts.length-2===1?'':'s'}</small>`);
     if(hasMedicationLogged(meds)) details.push('<div class="block">💊 Medication logged</div>');
     const editButton=(inMonth||hasActivity) ? `<button class="btn ghost calendarDayEdit" onclick="event.stopPropagation();openDayEditor('${key}')">${hasDayLog(key)?'Edit':'Add'}</button>` : '';
     return `<div class="${classes}" onclick="openDayEditor('${key}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openDayEditor('${key}')}" role="button" tabindex="0" aria-label="${key}">
@@ -1854,6 +2121,7 @@ function render(){
   renderTasks();
   renderBrainDump();
    renderCalendar();
+   renderTrainingPlans();
   renderTracker();
   renderReview();
   renderMedication();

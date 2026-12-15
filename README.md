@@ -11,6 +11,7 @@ A cute, local-first ADHD planning app that helps you track tasks, energy, medica
 - 📊 **Weekly Analytics** with insights
 - 🧪 **Experiments** tracker (14-day auto-review)
 - 📅 **Calendar** with add/edit/delete for daily logs, including past days
+- 🏃 **Running plans** imported from Garmin Connect, with weekly workouts shown in the calendar
 - 🔐 **Google sign-in** with OAuth 2.0 / OpenID Connect
 - ⏱️ **Deep Work Timer** (50-min Pomodoro sprint)
 - 🔔 **Browser Notifications** for reminders
@@ -21,7 +22,14 @@ A cute, local-first ADHD planning app that helps you track tasks, energy, medica
 1. Open `index.html` in your browser, or host the folder for PWA features.
 2. Start logging today's energy, focus, and tasks.
 3. Open Calendar and select any day to add or edit a daily log; past logs can also be deleted.
-4. Configure Google sign-in in Settings, then sign in with your Google account.
+4. Open Training, follow the Garmin Connect import steps, and preview the copied workout rows before saving the plan.
+5. Configure Google sign-in in Settings, then sign in with your Google account.
+
+### Import a Garmin Connect training plan
+
+Open **Training** in Focusberry, use the link to open [Garmin Connect training plans](https://connect.garmin.com/app/training-plan), and copy the plan's dated workout rows (including titles and descriptions). Paste them into Focusberry, name the plan, and preview it before importing. Imported plans are stored in Focusberry's local data and appear in its Calendar; they are also included in JSON backups and cloud sync.
+
+Garmin Connect requires its own sign-in. Focusberry does not collect Garmin credentials or call an undocumented Garmin API; the user copies plan data from the authenticated Garmin page.
 
 ## Build the macOS app locally
 

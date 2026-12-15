@@ -109,7 +109,7 @@ async function initialSync() {
 
 function safeJson(value) { try { return JSON.parse(value || '{}'); } catch { return {}; } }
 function hasData(db) {
-  return !!db && ((db.tasks||[]).length || (db.brainDump||[]).length || Object.keys(db.days||{}).length || Object.keys(db.meds||{}).length || (db.experiments||[]).length);
+  return !!db && ((db.tasks||[]).length || (db.brainDump||[]).length || Object.keys(db.days||{}).length || Object.keys(db.meds||{}).length || (db.experiments||[]).length || (db.trainingPlans||[]).length);
 }
 
 async function upload(data) {
