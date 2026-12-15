@@ -16,7 +16,6 @@
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 button,input,select,textarea{font:inherit}
 button{cursor:pointer;border:0}
-button:disabled{opacity:.55;cursor:not-allowed}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[role="button"]:focus-visible{outline:3px solid #a5b4fc;outline-offset:2px}
 .skipLink{position:absolute;left:-999px;top:8px;z-index:500;background:#fff;color:#171923;padding:8px 12px;border-radius:8px}
 .skipLink:focus{left:8px}
@@ -78,13 +77,18 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent);flex-shri
 .calendarDay small{color:var(--muted);display:block;margin-top:5px}
 .calendarDay .block{margin-top:7px;padding:5px;font-size:11px;line-height:1.35}
 .calendarDay .trainingBlock{background:#fcebf0;border-left:3px solid #b84668;border-radius:6px;padding:5px}
-.calendarAdd{display:block;color:var(--muted);font-size:12px;margin-top:28px;text-align:center}
 .trainingWorkout{border-top:1px solid var(--line);padding:12px 0}
 .trainingWorkout:first-child{border-top:0}
 .trainingWorkout h3{margin:0 0 4px;font-size:14px}
 .trainingWorkout p{margin:0;white-space:pre-line}
 .trainingImportText{min-height:180px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px}
 .trainingPreview{margin-top:14px}
+.trainingLogFields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.trainingStatus{font-size:12px;font-weight:650}
+.trainingStatus.completed{color:var(--good)}
+.trainingStatus.skipped{color:var(--muted)}
+.trainingStatus.planned{color:var(--warn)}
+.calendarAdd{display:block;color:var(--muted);font-size:12px;margin-top:28px;text-align:center}
 .dayEditorGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px}
 .dayEditorField label{display:block;color:var(--muted);font-size:12px;margin-bottom:4px}
 .dayEditorField input{width:100%}
@@ -142,6 +146,7 @@ th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line)}
   .span3,.span4,.span6,.span8{grid-column:span 12}
    .calendarWeekHeader,.calendarGrid{overflow:auto;grid-template-columns:repeat(7,145px)}
    .dayEditorGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+   .trainingLogFields{grid-template-columns:1fr}
   .optRow label{width:90px}
 }
 /* Calm, focused visual system */
@@ -369,7 +374,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     <button data-view="tasks"><span class="navIcon" aria-hidden="true">📋</span><span class="navLabel">Tasks</span></button>
     <button data-view="brain"><span class="navIcon" aria-hidden="true">🧠</span><span class="navLabel">Brain Dump</span></button>
     <button data-view="calendar"><span class="navIcon" aria-hidden="true">📅</span><span class="navLabel">Calendar</span></button>
-    <button data-view="training"><span class="navIcon" aria-hidden="true">🏃</span><span class="navLabel">Training</span></button>
+    <button data-view="training"><span class="navIcon" aria-hidden="true">🏃</span><span class="navLabel">Running</span></button>
     <button data-view="tracker"><span class="navIcon" aria-hidden="true">📊</span><span class="navLabel">Tracker</span></button>
     <button data-view="experiments"><span class="navIcon" aria-hidden="true">🧪</span><span class="navLabel">Experiments</span></button>
     <button data-view="review"><span class="navIcon" aria-hidden="true">🔄</span><span class="navLabel">Review</span></button>
@@ -526,16 +531,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
   <section id="training" class="section">
     <div class="card">
-      <h2>🏃 Running plans</h2>
-      <p class="muted">Import a plan from Garmin Connect. Your plan stays in this browser and is included in Focusberry backups and sync.</p>
+      <h2>🏃 Running plans &amp; training log</h2>
+      <p class="muted">Import the dated workout rows shown in Garmin Connect. Your plans and workout logs are saved with your Focusberry data.</p>
       <div class="actions" style="margin:12px 0">
         <a class="btn secondary" href="https://connect.garmin.com/app/training-plan" target="_blank" rel="noopener noreferrer">Open Garmin Connect training plans ↗</a>
       </div>
-      <ol class="muted" style="padding-left:22px">
-        <li>Open your plan in Garmin Connect and select/copy the workout rows, including their dates, titles, and descriptions.</li>
-        <li>Paste the copied content below. Tab-separated rows or copied table text work best.</li>
-        <li>Preview the workouts, name the plan, then import it.</li>
-      </ol>
+      <p class="muted">Garmin Connect plan data can be copied from its authenticated training-plan page; no Garmin password or token is needed here. Copy the workout rows with their dates, titles, and descriptions, then paste them below.</p>
       <div class="dayEditorField" style="margin-top:14px">
         <label for="trainingPlanName">Plan name</label>
         <input id="trainingPlanName" class="input" maxlength="120" placeholder="e.g. 2027 Marathon">
@@ -554,7 +555,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
     <div class="card" style="margin-top:16px">
       <div class="calendarToolbar">
-        <h2>📋 Imported plans</h2>
+        <h2>📋 Plans &amp; progress</h2>
         <div class="actions">
           <label class="muted" for="trainingPlanSelect" style="align-self:center">Plan</label>
           <select id="trainingPlanSelect" class="input" style="min-width:190px;max-width:320px" onchange="selectTrainingPlan(this.value)"></select>
@@ -563,6 +564,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
           <button class="btn danger" id="deleteTrainingPlanBtn" onclick="deleteTrainingPlan()">Delete plan</button>
         </div>
       </div>
+      <div id="trainingPlanProgress" class="muted" style="margin-top:12px"></div>
       <div id="trainingPlanDetails" style="margin-top:12px"></div>
     </div>
   </section>
@@ -934,6 +936,15 @@ function normalize(obj){
   out.reviews=out.reviews||{};
   out.experiments=Array.isArray(out.experiments)?out.experiments:[];
   out.trainingPlans=Array.isArray(out.trainingPlans)?out.trainingPlans:[];
+  out.trainingPlans=out.trainingPlans.map(plan=>({
+    ...plan,
+    workouts:Array.isArray(plan.workouts)?plan.workouts.map(workout=>({
+      ...workout,
+      week:Number.isFinite(Number(workout.week))&&Number(workout.week)>0?Math.floor(Number(workout.week)):1,
+      status:['planned','completed','skipped'].includes(workout.status)?workout.status:'planned',
+      log:workout.log&&typeof workout.log==='object'&&!Array.isArray(workout.log)?workout.log:{distanceKm:'',durationMinutes:'',notes:''}
+    })):[]
+  }));
   out.pinned=Array.isArray(out.pinned)?out.pinned:[];
   out.settings=out.settings||{};
   out.settings.level2=Object.assign({}, base.settings.level2, out.settings.level2||{});
@@ -1424,7 +1435,7 @@ function pauseTimer(){ clearInterval(timerId); timerId=null; }
 function resetTimer(){ clearInterval(timerId); timerId=null; remaining=3000; updateTimerDisplay(); }
 function completeBlock(){ day().blocks=(day().blocks||0)+1; save(); render(); }
 
-/* ---------- Garmin training plans ---------- */
+/* ---------- running plans and workout log ---------- */
 let trainingPlanPreview=null;
 let selectedTrainingPlanId=null;
 
@@ -1461,11 +1472,7 @@ function parseGarminTrainingPlan(text){
   let pending=null;
   const finish=()=>{
     if(pending&&pending.name){
-      workouts.push({
-        date:pending.date,
-        name:pending.name,
-        description:pending.description.trim()
-      });
+      workouts.push({date:pending.date,name:pending.name,description:pending.description.trim()});
     }
     pending=null;
   };
@@ -1520,12 +1527,12 @@ function previewTrainingPlan(){
     status.style.color='var(--good)';
     button.disabled=false;
     const preview=workouts.slice(0,8).map(workout=>`
-      <div class="trainingWorkout">
+      <article class="trainingWorkout">
         <h3>${esc(workout.date)} · ${esc(workout.name)}</h3>
         <p class="muted">${esc(workout.description||'No workout details')}</p>
-      </div>`).join('');
+      </article>`).join('');
     document.getElementById('trainingImportPreview').innerHTML=
-      `<div class="block"><b>Preview</b> · ${workouts.length} workout${workouts.length===1?'':'s'} · ${esc(startDate)}–${esc(dates[dates.length-1])}</div>${preview}`+
+      `<div class="block"><b>Preview</b> · ${workouts.length} workouts · ${esc(startDate)}–${esc(dates[dates.length-1])}</div>${preview}`+
       (workouts.length>8?`<div class="muted">Showing the first 8 workouts; all ${workouts.length} will be imported.</div>`:'');
   }catch(error){
     trainingPlanPreview=null;
@@ -1551,16 +1558,15 @@ function importTrainingPlan(){
     source:'Garmin Connect',
     importedAt:new Date().toISOString(),
     startDate:firstDate,
-    workouts:trainingPlanPreview.workouts.map((workout,index)=>{
-      const dateTime=trainingDateUtc(workout.date);
-      return {
-        id:workout.date+'-'+index,
-        date:workout.date,
-        name:workout.name,
-        description:workout.description,
-        week:Math.floor((dateTime-startTime)/604800000)+1
-      };
-    })
+    workouts:trainingPlanPreview.workouts.map((workout,index)=>({
+      id:workout.date+'-'+index,
+      date:workout.date,
+      name:workout.name,
+      description:workout.description,
+      week:Math.floor((trainingDateUtc(workout.date)-startTime)/604800000)+1,
+      status:'planned',
+      log:{distanceKm:'',durationMinutes:'',notes:''}
+    }))
   };
   db.trainingPlans.unshift(plan);
   selectedTrainingPlanId=plan.id;
@@ -1589,7 +1595,8 @@ function renderTrainingPlans(){
     select.disabled=true;
     weekSelect.disabled=true;
     deleteButton.style.display='none';
-    document.getElementById('trainingPlanDetails').innerHTML='<div class="empty">No plans yet. Import a Garmin Connect plan above to see its weekly schedule here.</div>';
+    document.getElementById('trainingPlanProgress').textContent='';
+    document.getElementById('trainingPlanDetails').innerHTML='<div class="empty">No plans yet. Import a Garmin Connect plan above to see its schedule here.</div>';
     return;
   }
   select.disabled=false;
@@ -1598,7 +1605,7 @@ function renderTrainingPlans(){
   if(!plans.some(plan=>plan.id===selectedTrainingPlanId)) selectedTrainingPlanId=plans[0].id;
   select.innerHTML=plans.map(plan=>`<option value="${esc(plan.id)}"${plan.id===selectedTrainingPlanId?' selected':''}>${esc(plan.name)}</option>`).join('');
   const activePlan=plans.find(plan=>plan.id===selectedTrainingPlanId);
-  const weeks=[...new Set((activePlan.workouts||[]).map(workout=>workout.week||1))].sort((a,b)=>a-b);
+  const weeks=[...new Set(activePlan.workouts.map(workout=>workout.week||1))].sort((a,b)=>a-b);
   const selectedWeek=Number(weekSelect.value);
   weekSelect.innerHTML=weeks.map(week=>`<option value="${week}">Week ${week}</option>`).join('');
   weekSelect.value=String(weeks.includes(selectedWeek)?selectedWeek:(weeks[0]||1));
@@ -1607,17 +1614,72 @@ function renderTrainingPlans(){
 function renderTrainingPlanDetails(){
   const plan=db.trainingPlans.find(item=>item.id===selectedTrainingPlanId);
   const output=document.getElementById('trainingPlanDetails');
-  if(!plan){ output.innerHTML='<div class="empty">Select a plan to view its schedule.</div>'; return; }
+  const progress=document.getElementById('trainingPlanProgress');
+  if(!plan){ output.innerHTML='<div class="empty">Select a plan to view its schedule.</div>'; progress.textContent=''; return; }
+  const total=plan.workouts.length;
+  const completed=plan.workouts.filter(workout=>workout.status==='completed').length;
+  const skipped=plan.workouts.filter(workout=>workout.status==='skipped').length;
+  progress.textContent=`${completed} of ${total} workouts completed · ${skipped} skipped · ${total-completed-skipped} planned`;
   const week=Number(document.getElementById('trainingWeekSelect').value)||1;
-  const workouts=(plan.workouts||[]).filter(workout=>(workout.week||1)===week).sort((a,b)=>a.date.localeCompare(b.date));
-  const rows=workouts.map(workout=>`
-    <article class="trainingWorkout">
+  const workouts=plan.workouts.map((workout,index)=>({workout,index}))
+    .filter(({workout})=>(workout.week||1)===week)
+    .sort((a,b)=>a.workout.date.localeCompare(b.workout.date));
+  const rows=workouts.map(({workout,index})=>{
+    const log=workout.log||{};
+    const status=workout.status||'planned';
+    const action=status==='completed'
+      ? `<button class="btn secondary" onclick="setWorkoutStatus(${index},'planned')">Reopen</button>`
+      : `<button class="btn" onclick="saveWorkoutLog(${index})">Save &amp; complete</button>`;
+    return `<article class="trainingWorkout">
       <h3>${esc(new Date(workout.date+'T00:00:00').toLocaleDateString(undefined,{weekday:'short',year:'numeric',month:'short',day:'numeric'}))} · ${esc(workout.name)}</h3>
       <p class="muted">${esc(workout.description||'No workout details')}</p>
-    </article>`).join('');
-  output.innerHTML=`<div class="muted">${esc(plan.source||'Imported plan')} · Begins ${esc(plan.startDate||'')} · ${plan.workouts.length} workouts total</div>`+
+      <div class="trainingStatus ${esc(status)}">${status==='completed'?'✓ Completed':status==='skipped'?'Skipped':'Planned'}${workout.completedAt?' · '+esc(new Date(workout.completedAt).toLocaleDateString()):''}</div>
+      <div class="trainingLogFields">
+        <div class="dayEditorField"><label for="trainingDistance${index}">Actual distance (km)</label><input id="trainingDistance${index}" class="input" type="number" min="0" step="0.01" value="${esc(log.distanceKm??'')}"></div>
+        <div class="dayEditorField"><label for="trainingDuration${index}">Actual duration (min)</label><input id="trainingDuration${index}" class="input" type="number" min="0" step="1" value="${esc(log.durationMinutes??'')}"></div>
+        <div class="dayEditorField"><label for="trainingNotes${index}">Training notes</label><input id="trainingNotes${index}" class="input" maxlength="500" value="${esc(log.notes??'')}" placeholder="How did it feel?"></div>
+      </div>
+      <div class="actions" style="margin-top:9px">${action}<button class="btn secondary" onclick="setWorkoutStatus(${index},'skipped')">Skip</button></div>
+    </article>`;
+  }).join('');
+  output.innerHTML=`<div class="muted">${esc(plan.source||'Imported plan')} · Begins ${esc(plan.startDate||'')} · ${total} workouts total</div>`+
     (rows||'<div class="empty">No workouts in this week.</div>')+
-    `<div class="muted" style="margin-top:8px">Workouts are shown in the Calendar alongside your daily logs.</div>`;
+    `<div class="muted" style="margin-top:8px">Completed workouts and actuals are also kept in the plan backup and calendar.</div>`;
+}
+function selectedPlanWorkout(index){
+  const plan=db.trainingPlans.find(item=>item.id===selectedTrainingPlanId);
+  return plan&&plan.workouts[index]?plan.workouts[index]:null;
+}
+function saveWorkoutLog(index){
+  const workout=selectedPlanWorkout(index);
+  if(!workout) return;
+  const distance=document.getElementById('trainingDistance'+index).value;
+  const duration=document.getElementById('trainingDuration'+index).value;
+  if((distance!==''&&(!Number.isFinite(Number(distance))||Number(distance)<0))||
+     (duration!==''&&(!Number.isFinite(Number(duration))||Number(duration)<0))){
+    toast('Distance and duration must be zero or a positive number.');
+    return;
+  }
+  workout.log={
+    distanceKm:distance===''?'':Number(distance),
+    durationMinutes:duration===''?'':Number(duration),
+    notes:document.getElementById('trainingNotes'+index).value.trim()
+  };
+  workout.status='completed';
+  workout.completedAt=new Date().toISOString();
+  save();
+  render();
+  toast('Workout logged');
+}
+function setWorkoutStatus(index,status){
+  if(!['planned','completed','skipped'].includes(status)) return;
+  const workout=selectedPlanWorkout(index);
+  if(!workout) return;
+  workout.status=status;
+  if(status==='completed') workout.completedAt=workout.completedAt||new Date().toISOString();
+  else delete workout.completedAt;
+  save();
+  render();
 }
 function deleteTrainingPlan(){
   const plan=db.trainingPlans.find(item=>item.id===selectedTrainingPlanId);
@@ -1641,7 +1703,7 @@ function hasDayLog(key){
 }
 function hasCalendarActivity(key){
   return hasDayLog(key) || db.tasks.some(t=>t.day===key)
-    || db.trainingPlans.some(plan=>Array.isArray(plan.workouts)&&plan.workouts.some(workout=>workout.date===key));
+    || db.trainingPlans.some(plan=>plan.workouts.some(workout=>workout.date===key));
 }
 function hasMedicationLogged(record){
   return !!(record && MEDICATIONS.some(med=>record[med.key]));
@@ -1783,7 +1845,7 @@ function renderCalendar(){
     const record=db.days[key];
     const meds=db.meds[key];
     const tasks=db.tasks.filter(t=>t.day===key);
-    const trainingWorkouts=db.trainingPlans.flatMap(plan=>(plan.workouts||[])
+    const trainingWorkouts=db.trainingPlans.flatMap(plan=>plan.workouts
       .filter(workout=>workout.date===key)
       .map(workout=>({plan:plan.name,workout})));
     const hasActivity=hasCalendarActivity(key);
@@ -1803,7 +1865,8 @@ function renderCalendar(){
     tasks.slice(0,2).forEach(task=>details.push(`<div class="block">${task.done?'☑':'☐'} ${esc(task.text)}</div>`));
     if(tasks.length>2) details.push(`<small>+${tasks.length-2} more task${tasks.length-2===1?'':'s'}</small>`);
     trainingWorkouts.slice(0,2).forEach(({plan,workout})=>{
-      details.push(`<div class="block trainingBlock" title="${esc(workout.description||workout.name)}">🏃 ${esc(workout.name)}<small>${esc(plan)}</small></div>`);
+      const statusMark=workout.status==='completed'?'✓ ':workout.status==='skipped'?'– ':'';
+      details.push(`<div class="block trainingBlock" title="${esc(workout.description||workout.name)}">${statusMark}🏃 ${esc(workout.name)}<small>${esc(plan)}</small></div>`);
     });
     if(trainingWorkouts.length>2) details.push(`<small>+${trainingWorkouts.length-2} more workout${trainingWorkouts.length-2===1?'':'s'}</small>`);
     if(hasMedicationLogged(meds)) details.push('<div class="block">💊 Medication logged</div>');
